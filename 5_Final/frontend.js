@@ -413,6 +413,59 @@ async function submit_edits(triggering_button) {
     return false;
   }
 
+
+  // replace all the fields with the new edits
+
+  // clear row
+  student_row_element.replaceChildren();
+
+  const student = {
+    "id": student_id,
+    "lastname": student_lastname,
+    "firstname": student_firstname,
+    "emailaddr": student_emailaddr
+      }
+
+  // I couldn't get a for loop to work, so I went with this weird function found below
+  // https://www.geeksforgeeks.org/javascript/how-to-iterate-json-object-in-javascript/
+  Object.keys(student).forEach((key) => {
+    // create a new cell per key
+    const new_cell = document.createElement("td");
+    new_cell.id = `${key}_${student["id"]}`; // will use this later for the edit button
+    if (key == "emailaddr") {
+      // handle the email and make it clickable
+      const link_element = document.createElement("a");
+      link_element.href = `mailto:${student[key]}`;
+      link_element.appendChild(document.createTextNode(student[key]));
+      new_cell.appendChild(link_element);
+    } else { // general case
+      //console.log(`${key}: ${student[key]}`);
+      new_cell.appendChild(document.createTextNode(student[key]));
+    }
+    student_row_element.appendChild(new_cell);
+  });
+
+  // must be the operations cell instead of submit
+  new_cell = document.createElement("td");
+
+  // edit/PUT button
+  const edit_button = document.createElement("button");
+  edit_button.setAttribute("onclick", "student_edit(this)"); // set attribute is more consistent for non common items
+  edit_button.setAttribute("class", "edit"); // though ".class" didn't work for this and every element has class, so I'm not sure.
+  edit_button.appendChild(document.createTextNode("Edit"));
+  new_cell.appendChild(edit_button);
+  // DELETE button
+  const delete_button = document.createElement("button");
+  delete_button.setAttribute("onclick", "student_delete(this)"); // set attribute is more consistent for non common items
+  delete_button.setAttribute("class", "delete"); // though ".class" didn't work for this and every element has class, so I'm not sure.
+  delete_button.appendChild(document.createTextNode("Delete"));
+  new_cell.appendChild(delete_button);
+
+  student_row_element.appendChild(new_cell);
+
+
+  // do faculty now
+
   return true;
 } // submit_edits(triggering_button)
 
