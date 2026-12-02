@@ -68,7 +68,7 @@ function validate_student(student) {
   const schema = Joi.object({
     lastname: Joi.string().required(),
     firstname: Joi.string().required(),
-    emailaddr: Joi.string().optional()
+    emailaddr: Joi.string().email().allow("", null).optional() 
   }); 
   const result = schema.validate(student, { abortEarly: false });
   return result;
@@ -79,7 +79,7 @@ function validate_faculty(faculty) {
   const schema = Joi.object({
     lastname: Joi.string().required(),
     firstname: Joi.string().required(),
-    emailaddr: Joi.string().optional()
+    emailaddr: Joi.string().email().allow("", null).optional() 
   }); 
   const result = schema.validate(faculty, { abortEarly: false });
   return result;
@@ -138,8 +138,6 @@ app.post("/api/students", (req, res) => {
       res.send(`${result.insertId}`);
     });
   });
-
-
 
 });
 
