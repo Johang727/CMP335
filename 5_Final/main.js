@@ -68,9 +68,20 @@ function validate_student(student) {
   const schema = Joi.object({
     lastname: Joi.string().required(),
     firstname: Joi.string().required(),
-    emailaddr: Joi.string().required()
+    emailaddr: Joi.string()
   }); 
   const result = schema.validate(student, { abortEarly: false });
+  return result;
+}
+
+// Validation for Students JOI Side
+function validate_faculty(faculty) {
+  const schema = Joi.object({
+    lastname: Joi.string().required(),
+    firstname: Joi.string().required(),
+    emailaddr: Joi.string()
+  }); 
+  const result = schema.validate(faculty, { abortEarly: false });
   return result;
 }
 
@@ -132,7 +143,6 @@ app.post("/api/students", (req, res) => {
 
 });
 
-/* TODO: Update a student's entry with an :id */
 app.put("/api/students/:id", (req, res) => {
 
   const { error } = validate_student(req.body);
@@ -161,7 +171,6 @@ app.put("/api/students/:id", (req, res) => {
   });
 });
 
-/* TODO: Delete a student's entry with an :id */
 app.delete("/api/students/:id", (req, res) => {
 
   const id = req.params.id;
@@ -180,6 +189,108 @@ app.delete("/api/students/:id", (req, res) => {
 });
 
 
+/* FACULTY ENDPOINTS */
+/* ------------------ */
+
+/* Returns all faculty */
+app.get("/api/faculty", (req, res) => {
+  con.connect(function(err) {
+    if (err) throw err;
+    con.query("SELECT * FROM faculty", function (err, result, fields) {
+      if (err) throw err;
+      res.send(result);
+    });
+  });
+});
+
+/* Returns specific student from :id */
+app.get("/api/faculty/:id", (req, res) => {
+  // check if exists
+  con.connect(function(err) {
+    if (err) throw err;
+    const id = req.params.id;
+    const sql = "SELECT * FROM faculty WHERE id = ?"
+    con.query(sql, [id], function (err, result, fields) {
+      if (err) res.status(404).send("The faculty member with the given ID was not found.");
+
+      if (JSON.stringify(result) == "[]") {
+        res.status(404).send("The faculty member with the given ID was not found.")
+      } else {res.send(result);}
+    });
+  });
+});
+
+/* Adds a faculty, calling validate_faculty to verifiy before adding */
+app.post("/api/faculty", (req, res) => {
+  // check if valid
+  const { error } = validate_faculty(req.body);
+
+  if (error) {
+    res.status(400).send(error.details[0].message);
+    return;
+  }
+  const lastname = req.body.lastname;
+  const firstname = req.body.firstname;
+  const emailaddr = req.body.emailaddr;
+
+
+  con.connect(function(err) {
+    if (err) throw err;
+    console.log("Connected!");
+    con.query("INSERT INTO faculty (lastname, firstname, emailaddr) VALUES (?, ?, ?)", [lastname, firstname, emailaddr], function (err, result) {
+      if (err) throw err;
+      res.send(`${result.insertId}`);
+    });
+  });
+
+
+
+});
+
+app.put("/api/faculty/:id", (req, res) => {
+
+  const { error } = validate_faculty(req.body);
+
+  if (error) {
+    res.status(400).send(error.details[0].message);
+    return;
+  }
+
+  const id = req.params.id;
+
+  const lastname = req.body.lastname;
+  const firstname = req.body.firstname;
+  const emailaddr = req.body.emailaddr;
+
+  con.connect(function(err) {
+    if (err) throw err;
+    con.query("UPDATE faculty SET lastname = ?, firstname = ?, emailaddr = ? WHERE id = ?", [lastname, firstname, emailaddr, id], function (err, result) {
+      if (err) throw err;
+        if (result.affectedRows != 0){
+          res.send(`${id}`)
+        } else {
+          res.send(`Faculty member with ID ${id} does not exist.`)
+        }
+    });
+  });
+});
+
+app.delete("/api/faculty/:id", (req, res) => {
+
+  const id = req.params.id;
+
+  con.connect(function(err) {
+    if (err) throw err;
+    con.query("DELETE FROM faculty WHERE id = ?", [id], function (err, result) {
+      if (err) throw err;
+      if (result.affectedRows != 0){
+        res.send(`Faculty member ${id} removed.`)
+      } else {
+        res.send(`Faculty member with ID ${id} does not exist.`)
+      }
+    });
+  });
+});
 
 
 const port = process.env.PORT || 3002; // listens on 3002 because 3000 was causing conflicts with VSC

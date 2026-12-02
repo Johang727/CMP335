@@ -27,6 +27,20 @@
     <![endif]-->
 
     <div class="container p-2">
+      <h1>Faculty</h1>
+      <button onclick="get_faculty()" style="background: rgb(192, 205, 119);">Fetch All Faculty Members</button>
+      <hr>
+      <label for="single-faculty">Enter Faculty Member ID: </label>
+      <input id="single-faculty" type="number" style="max-width: 5%;">
+      <button onclick="select_single_faculty()">Fetch Single Faculty Member</button>
+      <hr>
+      <div class="d-flex justify-content-center" id="faculty-list">
+        <div class="spinner-border" role="status" id="faculty-spinner"></div>
+      </div>
+    </div>
+
+
+    <div class="container p-2">
       <h1>Students</h1>
       <button onclick="get_students()" style="background: rgb(192, 205, 119);">Fetch All Students</button>
       <hr>

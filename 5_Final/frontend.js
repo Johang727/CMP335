@@ -1,6 +1,10 @@
 const server_url = "http://127.0.0.1:3002"; // 3000 is used by VSC live server;
 
-/* Called on page load and modified on updates */
+/* Called on page load and modified on updates \
+
+Prepares both the student and faculty tables
+
+*/
 async function prep_table() {
   const students_list = document.getElementById("students-list");
 
@@ -71,6 +75,78 @@ async function prep_table() {
 
   // replace the HTML with the new formed table
   students_list.replaceChildren(new_table);
+
+  /* Faculty Table */
+
+  const faculty_list = document.getElementById("faculty-list");
+
+  // show the spinner again & empty out the previous table
+  faculty_list.innerHTML = `<div class="spinner-border" role="status" id="faculty-spinner">`;
+
+  // table creation
+  const new_table_f = document.createElement("table");
+  const header_row_f = document.createElement("tr");
+
+  // make the header row
+  const faculty_attrs = ["#", "Last Name", "First Name", "Email Address", "Options"];
+
+  for (const attr of faculty_attrs) {
+    const new_cell_f = document.createElement("th");
+    // create text node handles sanitation
+    new_cell_f.appendChild(document.createTextNode(attr));
+    header_row_f.appendChild(new_cell_f);
+  }
+
+  new_table_f.appendChild(header_row_f); // add header row
+
+  /* For POST Operation */
+  const add_row_f = document.createElement("tr");
+  const id_cell_f = document.createElement("td");
+  id_cell_f.appendChild(document.createTextNode("N"));
+  add_row_f.appendChild(id_cell_f);
+
+  // create lastname field
+  let new_cell_f = document.createElement("td");
+
+  let new_input_f = document.createElement("input");
+  new_input_f.id = `lastname_new_f`;
+
+  new_cell_f.appendChild(new_input_f);
+  add_row_f.appendChild(new_cell_f);
+
+  // create firstname field
+  new_cell_f = document.createElement("td");
+
+  new_input_f = document.createElement("input");
+  new_input_f.id = `firstname_new_f`;
+
+  new_cell_f.appendChild(new_input_f);
+  add_row_f.appendChild(new_cell_f);
+
+  // create url field
+  new_cell_f = document.createElement("td");
+
+  new_input_f = document.createElement("input");
+  new_input_f.id = `emailaddr_new_f`;
+
+  new_cell_f.appendChild(new_input_f);
+  add_row_f.appendChild(new_cell_f);
+
+
+  // submit button
+  const submit_cell_f = document.createElement("td");
+
+  const submit_button_f = document.createElement("button");
+  submit_button_f.setAttribute("onclick", "submit_new_f()");
+  submit_button_f.appendChild(document.createTextNode("Append"));
+  submit_cell_f.appendChild(submit_button_f);
+
+  add_row_f.appendChild(submit_cell_f);
+
+  new_table_f.appendChild(add_row_f);
+
+  // replace the HTML with the new formed table
+  faculty_list.replaceChildren(new_table_f);
 } // prep_table()
 
 /* only called when button pressed */
@@ -152,6 +228,10 @@ async function get_students() {
     new_row.id = student["id"];
     new_table.appendChild(new_row);
   }
+
+  /* ----------------- */
+  /* STUDENT ENDPOINTS */
+  /* ----------------- */
 
   /* For POST Operation */
   const add_row = document.createElement("tr");
