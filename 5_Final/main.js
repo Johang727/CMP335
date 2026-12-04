@@ -28,9 +28,11 @@ con.connect(function(err) {
 /* Tables 
 
 Student Table Format:
-ID (auto) | Last Name | First Name | Email Address
+ID (auto) | Last Name* | First Name* | Email Address
 Faculty Table Format:
-ID (auto) | Last Name | First Name | Email Address
+ID (auto) | Last Name* | First Name* | Email Address
+Course Table Format:
+ID (auto) | Course Number* | Course Name | Faculty ID* | Enrollment Limit
 
 */
 
@@ -55,6 +57,17 @@ con.connect(function(err) {
   });
 });
 
+// Courses Table
+con.connect(function(err) {
+  if (err) throw err;
+
+  const sql = "CREATE TABLE IF NOT EXISTS courses (id INT AUTO_INCREMENT PRIMARY KEY, coursenum VARCHAR(255), coursename VARCHAR(255), facultyid INT, enrolllimit INT)";
+  con.query(sql, function (err, result) {
+    if (err) throw err;
+  });
+});
+
+
 
 /* APPLICATION FUNCTIONS */
 /* --------------------- */
@@ -74,14 +87,26 @@ function validate_student(student) {
   return result;
 }
 
-// Validation for Students JOI Side
+// Validation for faculty JOI Side
 function validate_faculty(faculty) {
   const schema = Joi.object({
     lastname: Joi.string().required(),
     firstname: Joi.string().required(),
-    emailaddr: Joi.string().email().allow("", null).optional() 
+    facultyid: Joi.string().email().allow("", null).optional() 
   }); 
   const result = schema.validate(faculty, { abortEarly: false });
+  return result;
+}
+
+// Validation for faculty JOI Side
+function validate_course(course) {
+  const schema = Joi.object({
+    coursenum: Joi.string().required(),
+    coursename: Joi.string().allow("", null).optional(),
+    facultyid: Joi.number().required(),
+    enrolllimit: Joi.number().allow("", 0).optional()
+  }); 
+  const result = schema.validate(course, { abortEarly: false });
   return result;
 }
 
@@ -289,6 +314,113 @@ app.delete("/api/faculty/:id", (req, res) => {
     });
   });
 });
+
+/* Course Table */
+
+/* Returns all courses */
+app.get("/api/courses", (req, res) => {
+  con.connect(function(err) {
+    if (err) throw err;
+    con.query("SELECT * FROM courses", function (err, result, fields) {
+      if (err) throw err;
+      res.send(result);
+    });
+  });
+});
+
+/* Returns specific course from :id */
+app.get("/api/courses/:id", (req, res) => {
+  // check if exists
+  con.connect(function(err) {
+    if (err) throw err;
+    const id = req.params.id;
+    const sql = "SELECT * FROM courses WHERE id = ?"
+    con.query(sql, [id], function (err, result, fields) {
+      if (err) res.status(404).send("The course with the given ID was not found.");
+
+      if (JSON.stringify(result) == "[]") {
+        res.status(404).send("The course with the given ID was not found.")
+      } else {res.send(result);}
+    });
+  });
+});
+
+/* Adds a course, calling validate_course to verifiy before adding */
+app.post("/api/courses", (req, res) => {
+  // check if valid
+  const { error } = validate_course(req.body);
+
+  if (error) {
+    res.status(400).send(error.details[0].message);
+    return;
+  }
+
+  const coursenum = req.body.coursenum;
+  const coursename = req.body.coursename;
+  const facultyid = req.body.facultyid;
+  const enrolllimit = req.body.enrolllimit;
+
+
+  con.connect(function(err) {
+    if (err) throw err;
+    console.log("Connected!");
+    con.query("INSERT INTO courses (coursenum, coursename, facultyid, enrolllimit) VALUES (?, ?, ?)", [coursenum, coursename, facultyid, enrolllimit], function (err, result) {
+      if (err) throw err;
+      res.send(`${result.insertId}`);
+    });
+  });
+
+
+
+});
+
+app.put("/api/courses/:id", (req, res) => {
+
+  const { error } = validate_course(req.body);
+
+  if (error) {
+    res.status(400).send(error.details[0].message);
+    return;
+  }
+
+  const id = req.params.id;
+
+  const coursenum = req.body.coursenum;
+  const coursename = req.body.coursename;
+  const facultyid = req.body.facultyid;
+  const enrolllimit = req.body.enrolllimit;
+
+
+  con.connect(function(err) {
+    if (err) throw err;
+    con.query("UPDATE courses SET coursenum = ?, coursename = ?, facultyid = ?, enrolllimit = ?, WHERE id = ?", [coursenum, coursename, facultyid, enrolllimit, id], function (err, result) {
+      if (err) throw err;
+        if (result.affectedRows != 0){
+          res.send(`${id}`)
+        } else {
+          res.send(`Course with ID ${id} does not exist.`)
+        }
+    });
+  });
+});
+
+app.delete("/api/courses/:id", (req, res) => {
+
+  const id = req.params.id;
+
+  con.connect(function(err) {
+    if (err) throw err;
+    con.query("DELETE FROM courses WHERE id = ?", [id], function (err, result) {
+      if (err) throw err;
+      if (result.affectedRows != 0){
+        res.send(`Course with ID ${id} removed.`)
+      } else {
+        res.send(`Course with ID ${id} does not exist.`)
+      }
+    });
+  });
+});
+
 
 
 const port = process.env.PORT || 3002; // listens on 3002 because 3000 was causing conflicts with VSC
