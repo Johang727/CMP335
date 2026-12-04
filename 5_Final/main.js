@@ -99,14 +99,28 @@ function validate_faculty(faculty) {
 }
 
 // Validation for faculty JOI Side
-function validate_course(course) {
+async function validate_course(course) {
   const schema = Joi.object({
     coursenum: Joi.string().required(),
     coursename: Joi.string().allow("", null).optional(),
     facultyid: Joi.number().required(),
     enrolllimit: Joi.number().allow("", 0).optional()
-  }); 
+  });
+
   const result = schema.validate(course, { abortEarly: false });
+  if (result.error) return result;
+
+  const [rows] = await con.promise().query(
+    "SELECT id FROM faculty WHERE id = ?",
+    [course.facultyid]
+  );
+
+  if (rows.length === 0) {
+    return {
+      error: { details: [{ message: `Faculty with ID ${course.facultyid} does not exist.` }] }
+    };
+  }
+
   return result;
 }
 
@@ -346,9 +360,11 @@ app.get("/api/courses/:id", (req, res) => {
 });
 
 /* Adds a course, calling validate_course to verifiy before adding */
-app.post("/api/courses", (req, res) => {
+app.post("/api/courses", async (req, res) => {
   // check if valid
-  const { error } = validate_course(req.body);
+  const { error } = await validate_course(req.body);
+
+  console.log(error ?? "No error");
 
   if (error) {
     res.status(400).send(error.details[0].message);
@@ -364,7 +380,7 @@ app.post("/api/courses", (req, res) => {
   con.connect(function(err) {
     if (err) throw err;
     console.log("Connected!");
-    con.query("INSERT INTO courses (coursenum, coursename, facultyid, enrolllimit) VALUES (?, ?, ?)", [coursenum, coursename, facultyid, enrolllimit], function (err, result) {
+    con.query("INSERT INTO courses (coursenum, coursename, facultyid, enrolllimit) VALUES (?, ?, ?, ?)", [coursenum, coursename, facultyid, enrolllimit], function (err, result) {
       if (err) throw err;
       res.send(`${result.insertId}`);
     });
@@ -374,9 +390,9 @@ app.post("/api/courses", (req, res) => {
 
 });
 
-app.put("/api/courses/:id", (req, res) => {
+app.put("/api/courses/:id", async (req, res) => {
 
-  const { error } = validate_course(req.body);
+  const { error } = await validate_course(req.body);
 
   if (error) {
     res.status(400).send(error.details[0].message);
